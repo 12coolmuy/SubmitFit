@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Download FFmpeg (GPL build, bundled in the -with-ffmpeg zip)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-win64-gpl-9.1.zip"
+          Invoke-WebRequest $url -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dl
+          $bin = (Get-ChildItem ffmpeg-dl -Recurse -Filter ffmpeg.exe | Select-Object -First 1).DirectoryName
+          $lic = (Get-ChildItem ffmpeg-dl -Recurse -Filter LICENSE.txt | Select-Object -First 1).FullName
+          "FFMPEG_BIN=$bin" >> $env:GITHUB_ENV
+          "FFMPEG_LICENSE=$lic" >> $env:GITHUB_ENV
+          Add-Content $env:GITHUB_PATH $bin
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Licence check and tests
+        run: |
+          python scripts/check_licenses.py
+          python -m pytest -q
+
+      - name: Build executable
+        run: pyinstaller --noconfirm --clean SubmitFit.spec
+
+      - name: Package release files
+        run: python scripts/package_release.py --ffmpeg-dir "${{ env.FFMPEG_BIN }}" --ffmpeg-license "${{ env.FFMPEG_LICENSE }}" --ffmpeg-build "BtbN FFmpeg-Builds n9.1 win64 GPL"
+
+      - name: Verify the packaged app (headless self-test, both variants)
+        shell: pwsh
+        run: |
+          Expand-Archive dist/release/SubmitFit-windows-x64-with-ffmpeg.zip -DestinationPath verify
+          # Hide system FFmpeg so the bundled copy must be found.
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -ne $env:FFMPEG_BIN }) -join ';'
+          $p = Start-Process verify/SubmitFit/SubmitFit.exe -ArgumentList "--self-test","bundle.json" -Wait -PassThru
+          Get-Content bundle.json
+          if ($p.ExitCode -ne 0) { throw "bundled self-test failed" }
+          $j = Get-Content bundle.json | ConvertFrom-Json
+          if (-not $j.checks.ffmpeg_found -or -not $j.checks.video_fit) { throw "bundled FFmpeg not used" }
+          $p = Start-Process dist/release/SubmitFit-windows-x64.exe -ArgumentList "--self-test","plain.json" -Wait -PassThru
+          Get-Content plain.json
+          if ($p.ExitCode -ne 0) { throw "standalone self-test failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SubmitFit-windows
+          path: dist/release/*
+
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'EOF' > notes.md
+          import re, pathlib
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          ver = "${{ env.TAG }}".lstrip("v")
+          m = re.search(rf"## \[{re.escape(ver)}\].*?\n(.*?)(?=\n## \[|\Z)", text, re.S)
+          print((m.group(1).strip() if m else "See CHANGELOG.md") + "\n\n**Which download?** `SubmitFit-windows-x64-with-ffmpeg.zip` is recommended (includes FFmpeg for video & audio). `SubmitFit-windows-x64.exe` is the app alone.\n\nThe app is not code-signed yet: if SmartScreen appears, choose *More info → Run anyway*. Verify downloads with `SHA256SUMS.txt`.")
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/release/* --clobber
+          else
+            gh release create "$TAG" dist/release/* --title "SubmitFit $TAG" --notes-file notes.md
+          fi

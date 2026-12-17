@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "submitfit"
+dynamic = ["version"]
+description = "Offline desktop app that shrinks images, video, audio, PDFs and documents to fit strict upload-size limits — sharing one size budget intelligently across many files."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "SubmitFit contributors" }]
+keywords = ["compress", "file size", "upload limit", "pdf compressor", "image compressor", "video compressor", "offline", "pyside6"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Environment :: X11 Applications :: Qt",
+  "Topic :: Multimedia :: Graphics",
+  "Topic :: Utilities",
+]
+dependencies = [
+  "PySide6-Essentials>=6.6",
+  "Pillow>=10.3",
+  "pikepdf>=8.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyinstaller>=6.6"]
+
+[project.scripts]
+submitfit = "submitfit.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "submitfit.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["submitfit*"]
+
+[tool.setuptools.package-data]
+submitfit = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
