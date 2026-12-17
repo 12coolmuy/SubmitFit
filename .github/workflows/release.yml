@@ -31,7 +31,7 @@ jobs:
       - name: Download FFmpeg (GPL build, bundled in the -with-ffmpeg zip)
         shell: pwsh
         run: |
-          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-win64-gpl-9.1.zip"
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-win64-gpl-shared-9.1.zip"
           Invoke-WebRequest $url -OutFile ffmpeg.zip
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dl
           $bin = (Get-ChildItem ffmpeg-dl -Recurse -Filter ffmpeg.exe | Select-Object -First 1).DirectoryName
@@ -54,7 +54,7 @@ jobs:
         run: pyinstaller --noconfirm --clean SubmitFit.spec
 
       - name: Package release files
-        run: python scripts/package_release.py --ffmpeg-dir "${{ env.FFMPEG_BIN }}" --ffmpeg-license "${{ env.FFMPEG_LICENSE }}" --ffmpeg-build "BtbN FFmpeg-Builds n9.1 win64 GPL"
+        run: python scripts/package_release.py --ffmpeg-dir "${{ env.FFMPEG_BIN }}" --ffmpeg-license "${{ env.FFMPEG_LICENSE }}" --ffmpeg-build "BtbN FFmpeg-Builds n9.1 win64 GPL (shared libraries)"
 
       - name: Verify the packaged app (headless self-test, both variants)
         shell: pwsh

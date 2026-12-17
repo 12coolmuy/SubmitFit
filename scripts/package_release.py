@@ -79,6 +79,8 @@ def main() -> None:
         z.write(exe, "SubmitFit/SubmitFit.exe")
         for tool in ("ffmpeg.exe", "ffprobe.exe"):
             z.write(args.ffmpeg_dir / tool, f"SubmitFit/ffmpeg/{tool}")
+        for dll in sorted(args.ffmpeg_dir.glob("*.dll")):  # shared-library builds
+            z.write(dll, f"SubmitFit/ffmpeg/{dll.name}")
         z.write(args.ffmpeg_license, "SubmitFit/ffmpeg/LICENSE.txt")
         z.writestr("SubmitFit/ffmpeg/SOURCE.txt", FFMPEG_NOTE.format(build=args.ffmpeg_build))
         z.write(ROOT / "LICENSE", "SubmitFit/LICENSE.txt")

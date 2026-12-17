@@ -32,7 +32,7 @@ https://download.qt.io/official_releases/qt/ and PySide6 source:
 https://code.qt.io/cgit/pyside/pyside-setup.git/
 
 **FFmpeg (GPL-3.0).** The `SubmitFit-windows-x64-with-ffmpeg.zip` download ships unmodified
-`ffmpeg.exe` and `ffprobe.exe` from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds).
+`ffmpeg.exe`, `ffprobe.exe` and their FFmpeg DLLs (shared-library build) from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds).
 They are separate programs that SubmitFit starts as subprocesses; SubmitFit does not link to
 them. The GPL text is in `ffmpeg/LICENSE.txt` inside the zip, and `ffmpeg/SOURCE.txt` explains
 where to get the corresponding source. The standalone `SubmitFit-windows-x64.exe` contains no
