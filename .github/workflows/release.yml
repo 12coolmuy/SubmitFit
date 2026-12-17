@@ -81,12 +81,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python - <<'EOF' > notes.md
+          python - <<'EOF'
           import re, pathlib
           text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
           ver = "${{ env.TAG }}".lstrip("v")
           m = re.search(rf"## \[{re.escape(ver)}\].*?\n(.*?)(?=\n## \[|\Z)", text, re.S)
-          print((m.group(1).strip() if m else "See CHANGELOG.md") + "\n\n**Which download?** `SubmitFit-windows-x64-with-ffmpeg.zip` is recommended (includes FFmpeg for video & audio). `SubmitFit-windows-x64.exe` is the app alone.\n\nThe app is not code-signed yet: if SmartScreen appears, choose *More info → Run anyway*. Verify downloads with `SHA256SUMS.txt`.")
+          notes = ((m.group(1).strip() if m else "See CHANGELOG.md") + "\n\n**Which download?** `SubmitFit-windows-x64-with-ffmpeg.zip` is recommended (includes FFmpeg for video & audio). `SubmitFit-windows-x64.exe` is the app alone.\n\nThe app is not code-signed yet: if SmartScreen appears, choose *More info → Run anyway*. Verify downloads with `SHA256SUMS.txt`.")
+          pathlib.Path("notes.md").write_text(notes, encoding="utf-8")
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/release/* --clobber
